@@ -1,0 +1,61 @@
+services:
+  api:
+    build:
+      context: ../backend
+    container_name: ama_api
+    env_file:
+      - ../backend/.env.example
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - redis
+      - chromadb
+
+  celery_worker:
+    build:
+      context: ../backend
+    container_name: ama_celery
+    command: celery -A celery_worker.celery_app worker --loglevel=info
+    env_file:
+      - ../backend/.env.example
+    depends_on:
+      - redis
+      - postgres
+
+  postgres:
+    image: postgres:16
+    container_name: ama_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: marketing
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    container_name: ama_redis
+    ports:
+      - "6379:6379"
+
+  chromadb:
+    image: chromadb/chroma:0.4.24
+    container_name: ama_chromadb
+    ports:
+      - "8001:8000"
+
+  nginx:
+    image: nginx:1.25
+    container_name: ama_nginx
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  postgres_data:
